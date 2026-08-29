@@ -4,11 +4,12 @@ An Omarchy bar plugin that shows live **CPU, memory, and NVIDIA GPU** stats on t
 
 Click the bar chip (`CPU 24  MEM 85  GPU 34`) to open a panel with:
 
+- **PRESSURE** / **MEMORY** rings (PSI pressure and used RAM segments)
+- **TOP PROCESSES** — app icon, name, instance count, CPU %, and RAM
 - CPU percent, frequency, temperature, per-core bars, and load
 - Memory and swap
 - GPU util, VRAM, power, and temperature (via `nvidia-smi`)
 - Disk and network rates
-- **APPS** — the heaviest programs by CPU, RAM, and GPU memory
 
 No extra Python packages. AMD CPU temps come from `k10temp`; GPU needs NVIDIA drivers.
 

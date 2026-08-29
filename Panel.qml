@@ -20,10 +20,18 @@ Panel {
   readonly property var gpu: snapshot.gpu
   readonly property var net: snapshot.net
   readonly property var disk: snapshot.disk
-  readonly property var heavy: snapshot.top && snapshot.top.cpu ? snapshot.top : { cpu: [], mem: [], gpu: [] }
+  readonly property var heavy: snapshot.top && snapshot.top.cpu ? snapshot.top : { cpu: [], mem: [], gpu: [], apps: [] }
+  readonly property var apps: {
+    var data = root.heavy
+    if (data && Array.isArray(data.apps)) return data.apps
+    return []
+  }
+  readonly property var pressureArcs: Model.pressureSegments(root.mem.pressure)
+  readonly property var memoryArcs: Model.memSegments(root.mem)
   readonly property color fg: bar ? bar.foreground : Color.foreground
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
   readonly property var cells: Model.barCells(root.snapshot)
+  readonly property var appLibrary: bar && bar.shell ? bar.shell.appLibrary : null
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -134,21 +142,67 @@ Panel {
           }
         }
 
-        Text {
-          text: "APPS"
-          color: Qt.darker(root.fg, 1.4)
-          font.family: root.fontFamily
-          font.pixelSize: Style.font.caption
-          font.bold: true
+        Item {
+          width: parent.width
+          height: pressureRing.height
+
+          Row {
+            anchors.horizontalCenter: parent.horizontalCenter
+            spacing: Style.space(24)
+
+            RingGauge {
+              id: pressureRing
+              value: root.mem.pressure
+              caption: "PRESSURE"
+              segments: root.pressureArcs
+              foreground: root.fg
+              fontFamily: root.fontFamily
+              ringSize: Style.space(128)
+            }
+
+            RingGauge {
+              id: memoryRing
+              value: root.mem.percent
+              caption: "MEMORY"
+              segments: root.memoryArcs
+              foreground: root.fg
+              fontFamily: root.fontFamily
+              ringSize: Style.space(128)
+            }
+          }
+        }
+
+        PanelSectionHeader {
+          text: "TOP PROCESSES"
+          foreground: root.fg
+          fontFamily: root.fontFamily
+        }
+
+        Column {
+          width: parent.width
+          spacing: Style.space(2)
+
+          Repeater {
+            model: root.apps
+
+            ProcessRow {
+              required property var modelData
+              width: column.width
+              app: modelData
+              foreground: root.fg
+              fontFamily: root.fontFamily
+              appLibrary: root.appLibrary
+            }
+          }
         }
 
         Text {
+          visible: root.apps.length === 0
           width: parent.width
-          color: root.fg
+          text: "No heavy processes"
+          color: Qt.darker(root.fg, 1.4)
           font.family: root.fontFamily
           font.pixelSize: Style.font.caption
-          wrapMode: Text.WordWrap
-          text: Model.formatHeavyBlock(root.heavy)
         }
 
         PanelSeparator { foreground: root.fg }

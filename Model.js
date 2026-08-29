@@ -15,13 +15,21 @@ function parseJson(raw, fallback) {
 }
 
 function emptyTop() {
-  return { cpu: [], mem: [], gpu: [] }
+  return { cpu: [], mem: [], gpu: [], apps: [] }
+}
+
+function emptyMem() {
+  return {
+    used: 0, total: 0, percent: 0,
+    swapUsed: 0, swapTotal: 0, swapPercent: 0,
+    apps: 0, cached: 0, wired: 0, pressure: 0
+  }
 }
 
 function emptySnapshot() {
   return {
     cpu: { percent: 0, cores: [], freqMhz: null, tempC: null, model: "CPU", load: [0, 0, 0] },
-    mem: { used: 0, total: 0, percent: 0, swapUsed: 0, swapTotal: 0, swapPercent: 0 },
+    mem: emptyMem(),
     gpu: null,
     net: { iface: "", rxBps: 0, txBps: 0 },
     disk: { mount: "/", used: 0, total: 0, percent: 0 },
@@ -33,8 +41,11 @@ function parseTopRow(row) {
   if (!row || typeof row !== "object") return null
   var name = String(row.name || "").trim()
   if (!name) return null
+  var icon = String(row.icon || name).trim()
   return {
     name: name.slice(0, 18),
+    count: Math.max(1, Math.round(Number(row.count) || 1)),
+    icon: icon || name.toLowerCase(),
     rss: Math.max(0, Number(row.rss) || 0),
     percent: clamp(row.percent, 0, 100),
     memPercent: clamp(row.memPercent, 0, 100),
@@ -44,16 +55,17 @@ function parseTopRow(row) {
 
 function parseTop(raw) {
   var data = raw && typeof raw === "object" ? raw : {}
-  function list(key) {
+  function list(key, max) {
+    var limit = Math.max(1, Number(max) || 4)
     var rows = Array.isArray(data[key]) ? data[key] : []
     var out = []
-    for (var i = 0; i < rows.length && out.length < 4; i++) {
+    for (var i = 0; i < rows.length && out.length < limit; i++) {
       var row = parseTopRow(rows[i])
       if (row) out.push(row)
     }
     return out
   }
-  return { cpu: list("cpu"), mem: list("mem"), gpu: list("gpu") }
+  return { cpu: list("cpu", 4), mem: list("mem", 4), gpu: list("gpu", 4), apps: list("apps", 6) }
 }
 
 function parseSnapshot(raw) {
@@ -94,7 +106,11 @@ function parseSnapshot(raw) {
       percent: clamp(mem.percent, 0, 100),
       swapUsed: Math.max(0, Number(mem.swapUsed) || 0),
       swapTotal: Math.max(0, Number(mem.swapTotal) || 0),
-      swapPercent: clamp(mem.swapPercent, 0, 100)
+      swapPercent: clamp(mem.swapPercent, 0, 100),
+      apps: Math.max(0, Number(mem.apps) || 0),
+      cached: Math.max(0, Number(mem.cached) || 0),
+      wired: Math.max(0, Number(mem.wired) || 0),
+      pressure: clamp(mem.pressure, 0, 100)
     },
     gpu: gpu,
     net: {
@@ -146,6 +162,52 @@ function formatHeavyBlock(heavy) {
 
 function formatPercent(value) {
   return Math.round(clamp(value, 0, 100)) + "%"
+}
+
+function formatCpuPercent(value) {
+  return clamp(value, 0, 100).toFixed(1) + "%"
+}
+
+function formatProcessTitle(row) {
+  var data = row && typeof row === "object" ? row : {}
+  var name = String(data.name || "").trim() || "process"
+  var count = Math.max(1, Math.round(Number(data.count) || 1))
+  return name + " · " + count
+}
+
+function memSegments(mem) {
+  var data = mem && typeof mem === "object" ? mem : {}
+  var total = Math.max(1, Number(data.total) || 1)
+  function frac(bytes) {
+    return Math.max(0, (Number(bytes) || 0) / total)
+  }
+  var apps = frac(data.apps)
+  var cached = frac(data.cached)
+  var wired = frac(data.wired)
+  var sum = apps + cached + wired
+  if (sum > 1) {
+    apps /= sum
+    cached /= sum
+    wired /= sum
+  }
+  var out = []
+  if (apps > 0.002) out.push({ key: "apps", fraction: apps, color: "#E6C35C" })
+  if (cached > 0.002) out.push({ key: "cached", fraction: cached, color: "#5EC8D8" })
+  if (wired > 0.002) out.push({ key: "wired", fraction: wired, color: "#D46BB0" })
+  return out
+}
+
+function pressureColor(value) {
+  var n = clamp(value, 0, 100)
+  if (n >= 80) return "#E05A5A"
+  if (n >= 50) return "#E6C35C"
+  return "#6BCB77"
+}
+
+function pressureSegments(value) {
+  var n = clamp(value, 0, 100) / 100
+  if (n < 0.005) return []
+  return [{ key: "pressure", fraction: n, color: pressureColor(value) }]
 }
 
 function formatBytes(bytes) {
@@ -243,6 +305,7 @@ if (typeof module !== "undefined") {
     parseJson: parseJson,
     emptySnapshot: emptySnapshot,
     emptyTop: emptyTop,
+    emptyMem: emptyMem,
     parseTop: parseTop,
     parseSnapshot: parseSnapshot,
     formatTopCpu: formatTopCpu,
@@ -250,6 +313,11 @@ if (typeof module !== "undefined") {
     formatTopGpu: formatTopGpu,
     formatHeavyBlock: formatHeavyBlock,
     formatPercent: formatPercent,
+    formatCpuPercent: formatCpuPercent,
+    formatProcessTitle: formatProcessTitle,
+    memSegments: memSegments,
+    pressureColor: pressureColor,
+    pressureSegments: pressureSegments,
     formatBytes: formatBytes,
     formatRate: formatRate,
     formatMhz: formatMhz,

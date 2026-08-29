@@ -13,7 +13,11 @@
     "percent": 85.3,
     "swapUsed": 10485760000,
     "swapTotal": 17179869184,
-    "swapPercent": 61.0
+    "swapPercent": 61.0,
+    "apps": 8589934592,
+    "cached": 536870912,
+    "wired": 5046583296,
+    "pressure": 0.0
   },
   "gpu": {
     "name": "NVIDIA GeForce RTX 3060 Ti",
@@ -40,15 +44,19 @@
   },
   "top": {
     "cpu": [
-      { "name": "Cursor", "percent": 32.1, "rss": 2147483648, "memPercent": 12.4, "gpuMiB": 180 },
-      { "name": "ZCode", "percent": 18.0, "rss": 1073741824, "memPercent": 6.2, "gpuMiB": 40 }
+      { "name": "Cursor", "percent": 32.1, "rss": 2147483648, "memPercent": 12.4, "gpuMiB": 180, "count": 3, "icon": "cursor" },
+      { "name": "ZCode", "percent": 18.0, "rss": 1073741824, "memPercent": 6.2, "gpuMiB": 40, "count": 2, "icon": "zcode" }
     ],
     "mem": [
-      { "name": "Chrome", "percent": 8.0, "rss": 5274337280, "memPercent": 30.1, "gpuMiB": 1173 },
-      { "name": "Cursor", "percent": 32.1, "rss": 2147483648, "memPercent": 12.4, "gpuMiB": 180 }
+      { "name": "Chrome", "percent": 8.0, "rss": 5274337280, "memPercent": 30.1, "gpuMiB": 1173, "count": 17, "icon": "google-chrome" },
+      { "name": "Cursor", "percent": 32.1, "rss": 2147483648, "memPercent": 12.4, "gpuMiB": 180, "count": 3, "icon": "cursor" }
     ],
     "gpu": [
-      { "name": "Chrome", "percent": 8.0, "rss": 5274337280, "memPercent": 30.1, "gpuMiB": 1173 }
+      { "name": "Chrome", "percent": 8.0, "rss": 5274337280, "memPercent": 30.1, "gpuMiB": 1173, "count": 17, "icon": "google-chrome" }
+    ],
+    "apps": [
+      { "name": "Chrome", "percent": 8.0, "rss": 5274337280, "memPercent": 30.1, "gpuMiB": 1173, "count": 17, "icon": "google-chrome" },
+      { "name": "Cursor", "percent": 32.1, "rss": 2147483648, "memPercent": 12.4, "gpuMiB": 180, "count": 3, "icon": "cursor" }
     ]
   }
 }

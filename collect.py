@@ -12,6 +12,26 @@ VIRTUAL_IFACE = (
     "wg", "zt", "meta", "cni", "flannel", "virbr",
 )
 
+APP_ICONS = {
+    "Chrome": "google-chrome",
+    "Chromium": "chromium",
+    "Cursor": "cursor",
+    "ZCode": "zcode",
+    "Grok": "grok-bot",
+    "Telegram": "org.telegram.desktop",
+    "WeChat": "wechat",
+    "Ghostty": "com.mitchellh.ghostty",
+    "Clash": "clash-verge",
+    "Shell": "org.quickshell",
+    "Hermes": "hermes",
+    "Discord": "discord",
+    "Steam": "steam",
+    "Figma": "figma",
+    "Obsidian": "obsidian",
+    "Firefox": "firefox",
+    "Code": "code",
+}
+
 
 def read_text(path):
     try:
@@ -90,6 +110,21 @@ def cpu_model():
     return "CPU"
 
 
+def mem_pressure():
+    raw = read_text("/proc/pressure/memory")
+    for line in raw.splitlines():
+        if not line.startswith("some "):
+            continue
+        for part in line.split():
+            if part.startswith("avg10="):
+                try:
+                    value = float(part.split("=", 1)[1])
+                except ValueError:
+                    return 0.0
+                return round(max(0.0, min(100.0, value)), 1)
+    return 0.0
+
+
 def mem_stats():
     info = {}
     for line in read_text("/proc/meminfo").splitlines():
@@ -107,6 +142,12 @@ def mem_stats():
     swap_used = max(0, swap_total - swap_free)
     percent = (used / total * 100.0) if total else 0.0
     swap_percent = (swap_used / swap_total * 100.0) if swap_total else 0.0
+    anon = info.get("AnonPages", 0)
+    shmem = info.get("Shmem", 0)
+    apps = min(anon, used)
+    remain = max(0, used - apps)
+    cached = min(shmem, remain)
+    wired = max(0, remain - cached)
     return {
         "used": used,
         "total": total,
@@ -114,6 +155,10 @@ def mem_stats():
         "swapUsed": swap_used,
         "swapTotal": swap_total,
         "swapPercent": round(swap_percent, 1),
+        "apps": apps,
+        "cached": cached,
+        "wired": wired,
+        "pressure": mem_pressure(),
     }
 
 
@@ -232,6 +277,18 @@ def app_name(comm, args):
         return "Shell"
     if "clash" in blob:
         return "Clash"
+    if "discord" in blob:
+        return "Discord"
+    if "firefox" in blob:
+        return "Firefox"
+    if comm in ("code", "code-oss") or "visual studio code" in blob:
+        return "Code"
+    if "obsidian" in blob:
+        return "Obsidian"
+    if "steam" in blob:
+        return "Steam"
+    if "figma" in blob:
+        return "Figma"
     return (comm or "process")[:18]
 
 
@@ -302,8 +359,16 @@ def collect_apps(prev_procs, cpu_delta, mem_total):
         rss = proc_rss(pid)
         ticks = proc_cpu_ticks(pid)
         next_procs[str(pid)] = ticks
-        rec = grouped.setdefault(name, {"name": name, "rss": 0, "ticks": 0, "gpuMiB": 0.0})
+        rec = grouped.setdefault(name, {
+            "name": name,
+            "rss": 0,
+            "ticks": 0,
+            "gpuMiB": 0.0,
+            "count": 0,
+            "icon": APP_ICONS.get(name, name.lower()),
+        })
         rec["rss"] += rss
+        rec["count"] += 1
         prev_ticks = int((prev_procs or {}).get(str(pid), ticks))
         rec["ticks"] += max(0, ticks - prev_ticks)
         if pid in gpu_mem:
@@ -312,11 +377,14 @@ def collect_apps(prev_procs, cpu_delta, mem_total):
     cpu_rows = []
     mem_rows = []
     gpu_rows = []
+    app_rows = []
     for rec in grouped.values():
         cpu_pct = (100.0 * rec["ticks"] / cpu_delta) if cpu_delta > 0 else 0.0
         mem_pct = (100.0 * rec["rss"] / mem_total) if mem_total > 0 else 0.0
         row = {
             "name": rec["name"],
+            "count": rec["count"],
+            "icon": rec["icon"],
             "rss": rec["rss"],
             "percent": round(min(100.0, cpu_pct), 1),
             "memPercent": round(min(100.0, mem_pct), 1),
@@ -328,13 +396,17 @@ def collect_apps(prev_procs, cpu_delta, mem_total):
             mem_rows.append(row)
         if row["gpuMiB"] > 0:
             gpu_rows.append(row)
+        if row["rss"] > 24 * 1024 * 1024 or row["percent"] > 0.3:
+            app_rows.append(row)
     cpu_rows.sort(key=lambda r: r["percent"], reverse=True)
     mem_rows.sort(key=lambda r: r["rss"], reverse=True)
     gpu_rows.sort(key=lambda r: r["gpuMiB"], reverse=True)
+    app_rows.sort(key=lambda r: (r["percent"], r["rss"]), reverse=True)
     return {
         "cpu": cpu_rows[:4],
         "mem": mem_rows[:4],
         "gpu": gpu_rows[:4],
+        "apps": app_rows[:6],
     }, next_procs
 
 
