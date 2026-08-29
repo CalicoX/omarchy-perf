@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "stillpilot.perf",
+  "name": "Performance",
+  "version": "1.0.0",
+  "author": "stillpilot",
+  "license": "MIT",
+  "homepage": "https://github.com/CalicoX/omarchy-perf",
+  "description": "CPU, memory, and GPU performance panel on the bottom bar.",
+  "kinds": ["bar-widget"],
+  "entryPoints": {
+    "barWidget": "Panel.qml"
+  },
+  "barWidget": {
+    "displayName": "Performance",
+    "description": "Live CPU, memory, and GPU stats",
+    "category": "System",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

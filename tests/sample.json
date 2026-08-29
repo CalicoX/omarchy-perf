@@ -1,0 +1,54 @@
+{
+  "cpu": {
+    "percent": 23.4,
+    "cores": [10, 20, 30, 5],
+    "freqMhz": 4120,
+    "tempC": 65.2,
+    "model": "AMD Ryzen 7 3700X 8-Core Processor",
+    "load": [1.12, 0.98, 0.77]
+  },
+  "mem": {
+    "used": 14173388800,
+    "total": 16610316288,
+    "percent": 85.3,
+    "swapUsed": 10485760000,
+    "swapTotal": 17179869184,
+    "swapPercent": 61.0
+  },
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 3060 Ti",
+    "percent": 17,
+    "memUsedMiB": 3978,
+    "memTotalMiB": 8192,
+    "memPercent": 48.6,
+    "tempC": 48,
+    "powerW": 35.2,
+    "powerMaxW": 200,
+    "clockMhz": 1245,
+    "fan": 31
+  },
+  "net": {
+    "iface": "wlo1",
+    "rxBps": 125000,
+    "txBps": 8400
+  },
+  "disk": {
+    "mount": "/",
+    "used": 76946366464,
+    "total": 509960257536,
+    "percent": 15.1
+  },
+  "top": {
+    "cpu": [
+      { "name": "Cursor", "percent": 32.1, "rss": 2147483648, "memPercent": 12.4, "gpuMiB": 180 },
+      { "name": "ZCode", "percent": 18.0, "rss": 1073741824, "memPercent": 6.2, "gpuMiB": 40 }
+    ],
+    "mem": [
+      { "name": "Chrome", "percent": 8.0, "rss": 5274337280, "memPercent": 30.1, "gpuMiB": 1173 },
+      { "name": "Cursor", "percent": 32.1, "rss": 2147483648, "memPercent": 12.4, "gpuMiB": 180 }
+    ],
+    "gpu": [
+      { "name": "Chrome", "percent": 8.0, "rss": 5274337280, "memPercent": 30.1, "gpuMiB": 1173 }
+    ]
+  }
+}
